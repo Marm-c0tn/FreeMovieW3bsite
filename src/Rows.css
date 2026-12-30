@@ -1,0 +1,7 @@
+.scroller { position: relative; }
+.row { display: flex; overflow-x: auto; scrollbar-width: thin; }
+.slide { width: 150px; margin-right: 1rem; flex-shrink: 0; }
+.slide .card { width: 100%; }
+.arrow { position: absolute; top: 90px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 1.6rem; cursor: pointer; }
+.arrow.left { left: 4px; }
+.arrow.right { right: 4px; }

@@ -1,0 +1,17 @@
+.banner { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; padding: 1.2rem; background: #4a2a5e; border-radius: 10px; }
+.banner img { width: 180px; max-width: 100%; border-radius: 6px; align-self: flex-start; }
+.banner > div { flex: 1 1 15rem; }
+.banner h2 { margin: .3rem 0; font-size: 2rem; color: var(--accent); }
+.summary { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* Laptop */
+.banner img { width: 130px; }
+
+/* Phone: poster beside the text, smaller banner */
+@media (max-width: 600px) {
+  .banner { flex-wrap: nowrap; gap: .8rem; padding: .8rem; }
+  .banner img { width: 80px; }
+  .banner > div { flex: 1; min-width: 0; }
+  .banner h2 { font-size: 1.1rem; }
+  .summary { -webkit-line-clamp: 2; }
+  .banner p { font-size: .8rem; }
+}

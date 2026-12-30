@@ -1,0 +1,38 @@
+:root { --bg: #14031d; --text: #fdf8ff; --muted: #8b8baa; --accent: #ffc83d; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+#root { width: 100%; }
+main { max-width: none; margin: 0 auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; border-bottom: 4px dotted var(--accent); padding-bottom: 1rem; }
+h1 { color: var(--accent); margin: 0; font-size: 1.8rem; }
+.search { flex: 1 1 14rem; max-width: 22rem; padding: .7rem; font-size: 1rem; border: 2px solid var(--accent); border-radius: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1.2rem; }
+.card { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.poster { aspect-ratio: 2 / 3; background: #4a2a5e; display: grid; place-items: center; text-align: center; border-radius: 6px; overflow: hidden; }
+.poster img { width: 100%; height: 100%; object-fit: cover; }
+h3 { margin: .5rem 0 .2rem; font-size: 1rem; }
+.card p { margin: 0; color: var(--muted); font-size: .85rem; }
+.action { display: inline-block; margin-top: 1rem; padding: .6rem 1rem; background: var(--accent); color: var(--bg); border: 0; border-radius: 6px; font: inherit; text-decoration: none; cursor: pointer; }
+.details { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; }
+.details .poster { width: 220px; }
+.details > div:last-child { flex: 1 1 15rem; }
+/* Phones only. Laptops keep the normal sizes. */
+/* Phones only */
+@media (max-width: 600px) {
+  main .slide { width: 100px; }
+  main .grid { grid-template-columns: repeat(3, 1fr); }
+  main .details .poster { width: 140px; }
+  main .banner img { width: 90px; }
+  main .banner h2 { font-size: 1.4rem; }
+  main h2 { font-size: 1.1rem; }
+  main h3 { font-size: .75rem; }
+  main .card p { font-size: .7rem; }
+  main .heart { width: 28px; height: 28px; font-size: 1rem; }
+}
+
+/* Laptops */
+@media (min-width: 601px) {
+  main .slide { width: 180px; }
+  main .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  main .arrow { top: 115px; }
+  main .banner img { width: 200px; }
+}

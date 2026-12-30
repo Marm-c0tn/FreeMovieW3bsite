@@ -1,0 +1,8 @@
+.login-open { margin-top: 0; }
+.login-screen { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; display: flex; padding: 1rem; }
+.login-box { margin: auto; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: .8rem; padding: 1.5rem; background: #4a2a5e; border-radius: 12px; }
+.login-box h2 { margin: 0; color: var(--accent); }
+.login-box label { display: flex; flex-direction: column; gap: .3rem; }
+.login-box input { padding: .7rem; font-size: 1rem; border: 2px solid var(--accent); border-radius: 6px; }
+.login-box p { margin: 0; min-height: 1.2em; }
+.link { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
