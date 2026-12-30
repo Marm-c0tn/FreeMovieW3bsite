@@ -1,4 +1,8 @@
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_URL = (
+  rawApiUrl || (import.meta.env.DEV ? "http://localhost:3000" : "")
+).replace(/\/$/, "");
+
 const TOKEN_KEY = "admin_token";
 
 export function getToken() {
@@ -11,6 +15,10 @@ export function setToken(token) {
 }
 
 export async function apiFetch(path, options = {}) {
+  if (!API_URL) {
+    throw new Error("Missing VITE_API_URL environment variable.");
+  }
+
   const token = getToken();
   const headers = {
     "Content-Type": "application/json",
