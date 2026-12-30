@@ -1,218 +1,83 @@
-import { useEffect, useState } from "react";
-import { loadRows } from "./tmdb";
-import { searchTmdb } from "./search";
-import { fetchMovies } from "./api";
-import { useWatchlist } from "./watchlist";
-import { useMovieHistory } from "./useMovieHistory";
-import Banner from "./Banner";
-import CategoryRows from "./CategoryRows";
-import Classics from "./Classics";
-import Footer from "./Footer";
-import Login from "./Login";
-import MovieCard from "./MovieCard";
-import MovieDetails from "./MovieDetails";
-import SearchBar from "./SearchBar";
-import "./App.css";
-import "./New.css";
-import Library from "./Library";
-import Admin from "./Admin";
+const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_URL = (
+  rawApiUrl || (import.meta.env.DEV ? "http://localhost:3000" : "")
+).replace(/\/$/, "");
 
-const pages = ["Home", "Movies", "Series", "My list"];
+const TOKEN_KEY = "admin_token";
 
-function normalizeBackendMovie(m) {
-  return {
-    id: `backend-${m.id}`,
-    backendId: m.id,
-    title: m.title,
-    name: m.title,
-    genre: m.genre,
-    year: m.year,
-    overview: m.description || "",
-    poster: m.poster_url || "",
-    backdrop: m.poster_url || "",
-    video_url: m.video_url || "",
-    permission: m.permission || "",
-    source: "backend",
-  };
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
 }
 
-export default function App() {
-  const [categories, setCategories] = useState([]);
-  const [backendMovies, setBackendMovies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [page, setPage] = useState("Home");
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState({ text: "", list: [], error: false });
-  const [selected, setSelected] = useMovieHistory();
-  const saved = useWatchlist();
-  const text = query.trim();
+export function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
 
-  function load() {
-    setLoading(true);
-    setFailed(false);
-
-    Promise.allSettled([loadRows(), fetchMovies()])
-      .then(([tmdbRes, backendRes]) => {
-        const tmdbRows = tmdbRes.status === "fulfilled" ? tmdbRes.value : [];
-        const dbMovies =
-          backendRes.status === "fulfilled" && Array.isArray(backendRes.value)
-            ? backendRes.value.map(normalizeBackendMovie)
-            : [];
-
-        setBackendMovies(dbMovies);
-
-        const rows = [...tmdbRows];
-        if (dbMovies.length) {
-          rows.unshift({
-            name: "From Server",
-            movies: dbMovies,
-          });
-        }
-
-        setCategories(rows);
-        if (tmdbRes.status === "rejected" && backendRes.status === "rejected") {
-          setFailed(true);
-        }
-      })
-      .finally(() => setLoading(false));
+export async function apiFetch(path, options = {}) {
+  if (!API_URL) {
+    throw new Error("Missing VITE_API_URL environment variable.");
   }
 
-  useEffect(load, []);
+  const token = getToken();
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
 
-  // Wait until typing pauses, then search TMDB + backend movies
-  useEffect(() => {
-    if (!text) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      Promise.allSettled([
-        searchTmdb(text, controller.signal),
-        fetchMovies({ search: text }),
-      ]).then(([tmdbRes, dbRes]) => {
-        if (controller.signal.aborted) return;
-
-        const tmdbList = tmdbRes.status === "fulfilled" ? tmdbRes.value : [];
-        const dbList =
-          dbRes.status === "fulfilled" && Array.isArray(dbRes.value)
-            ? dbRes.value.map(normalizeBackendMovie)
-            : [];
-
-        if (tmdbRes.status === "rejected" && dbRes.status === "rejected") {
-          setFound({ text, list: [], error: true });
-          return;
-        }
-
-        setFound({ text, list: [...dbList, ...tmdbList], error: false });
-      });
-    }, 400);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [text]);
-
-  function open(movie) {
-    setSelected(movie);
-    window.scrollTo(0, 0);
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
-  function search(value) {
-    setQuery(value);
-    setSelected(null);
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (res.status === 204) return null;
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
   }
+  return data;
+}
 
-  function go(name) {
-    setPage(name);
-    search("");
-  }
+export function loginAdmin(password) {
+  return apiFetch("/login", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
 
-  const grid = (list) => (
-    <div className="grid">
-      {list.map((m) => (
-        <MovieCard key={m.id} movie={m} onSelect={open} />
-      ))}
-    </div>
-  );
+export function fetchMovies({ search = "", genre = "" } = {}) {
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (genre) params.set("genre", genre);
+  const query = params.toString();
+  return apiFetch(`/movies${query ? `?${query}` : ""}`);
+}
 
-  let content;
-  if (selected) {
-    content = (
-      <MovieDetails
-        key={selected.id}
-        movie={selected}
-        onBack={() => window.history.back()}
-      />
-    );
-  } else if (text) {
-    if (found.text !== text) content = <p>Searching...</p>;
-    else if (found.error) content = <p>Search failed. Check your internet.</p>;
-    else if (!found.list.length) content = <p>No movies found. Try another title.</p>;
-    else content = grid(found.list);
-  } else if (page === "My list") {
-    content = saved.length ? grid(saved) : <p>Tap a heart to save a movie.</p>;
-  } else if (loading) {
-    content = (
-      <div className="grid" aria-label="Loading movies">
-        {Array.from({ length: 10 }, (_, i) => (
-          <div key={i} className="skeleton" />
-        ))}
-      </div>
-    );
-  } else if (failed) {
-    content = (
-      <>
-        <p>Could not load movies. Check your internet, backend, and .env.</p>
-        <button className="action" onClick={load}>
-          Try again
-        </button>
-      </>
-    );
-  } else {
-    const type = page === "Movies" ? "movie-" : page === "Series" ? "tv-" : "";
-    const rows = categories
-      .map((c) => ({
-        ...c,
-        movies: c.movies.filter((m) =>
-          type ? m.id.startsWith(type) || m.source === "backend" : true
-        ),
-      }))
-      .filter((c) => c.movies.length);
+export function fetchMovieById(id) {
+  return apiFetch(`/movies/${id}`);
+}
 
-    const featured =
-      backendMovies[0] || categories.find((c) => c.name === "More movies")?.movies[0];
+export function createMovie(movie) {
+  return apiFetch("/movies", {
+    method: "POST",
+    body: JSON.stringify(movie),
+  });
+}
 
-    content = (
-      <>
-        {page === "Home" && featured && <Banner movie={featured} onSelect={open} />}
-        <CategoryRows key={page} categories={rows} onSelect={open} />
-        {page === "Home" && <Classics />}
-        {page === "Home" && <Library />}
-      </>
-    );
-  }
+export function updateMovie(id, movie) {
+  return apiFetch(`/movies/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(movie),
+  });
+}
 
-  return (
-    <main>
-      <header>
-        <h1>Free Movies</h1>
-        <SearchBar value={query} onChange={search} />
-        <Login />
-      </header>
-      <nav className="chips">
-        {pages.map((name) => (
-          <button
-            key={name}
-            className={page === name ? "chip active" : "chip"}
-            onClick={() => go(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
-      {content}
-      <Footer />
-      <Admin onMoviesChanged={load} />
-    </main>
-  );
+export function deleteMovie(id) {
+  return apiFetch(`/movies/${id}`, {
+    method: "DELETE",
+  });
 }
